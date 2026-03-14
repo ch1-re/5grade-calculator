@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>고교 5등급제 내신 환산기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;700;800&display=swap');
+        body { 
+            font-family: 'Pretendard', sans-serif; 
+            background-color: #f8fafc; 
+            color: #334155;
+        }
+        .app-container { max-width: 800px; margin: 2rem auto; }
+        .glass-card { 
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            border: 1px solid #eef2f6;
+        }
+        .semester-btn.active {
+            background-color: #6366f1;
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        .tab-btn.active {
+            border-bottom: 3px solid #6366f1;
+            color: #6366f1;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="app-container">
+        <div class="mb-10 text-center">
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mb-2">고교 5등급제 내신 환산기</h1>
+            <p class="text-slate-500 font-medium text-sm tracking-tight">Made by 인간과자부스러기</p>
+        </div>
+
+        <div class="flex justify-between gap-2 mb-6 overflow-x-auto pb-2">
+            <button onclick="changeSemester('1-1')" data-sem="1-1" class="semester-btn active flex-1 min-w-[70px] py-3 rounded-xl bg-white text-slate-600 font-bold border border-slate-200 transition-all">1-1</button>
+            <button onclick="changeSemester('1-2')" data-sem="1-2" class="semester-btn flex-1 min-w-[70px] py-3 rounded-xl bg-white text-slate-600 font-bold border border-slate-200 transition-all">1-2</button>
+            <button onclick="changeSemester('2-1')" data-sem="2-1" class="semester-btn flex-1 min-w-[70px] py-3 rounded-xl bg-white text-slate-600 font-bold border border-slate-200 transition-all">2-1</button>
+            <button onclick="changeSemester('2-2')" data-sem="2-2" class="semester-btn flex-1 min-w-[70px] py-3 rounded-xl bg-white text-slate-600 font-bold border border-slate-200 transition-all">2-2</button>
+            <button onclick="changeSemester('3-1')" data-sem="3-1" class="semester-btn flex-1 min-w-[70px] py-3 rounded-xl bg-white text-slate-600 font-bold border border-slate-200 transition-all">3-1</button>
+        </div>
+
+        <div class="glass-card p-6 md:p-8 mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold text-slate-800 flex items-center">
+                    <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-3"></span>
+                    과목 정보 입력
+                </h2>
+                <button onclick="addSubjectRow()" class="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-lg font-bold text-sm hover:bg-indigo-100 transition-colors">
+                    + 과목 추가
+                </button>
+            </div>
+            
+            <div id="subject-container" class="space-y-4"></div>
+
+            <div class="mt-10">
+                <button onclick="performCalculation()" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold text-lg hover:bg-slate-800 transition-transform active:scale-[0.98] shadow-xl">
+                    환산 결과 및 대학 진단하기
+                </button>
+            </div>
+        </div>
+
+        <div id="result-view" class="hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-white p-6 rounded-3xl border border-indigo-100 shadow-sm text-center">
+                    <p class="text-slate-500 text-xs font-bold mb-2">전체 5등급제 평균</p>
+                    <div class="flex items-center justify-center">
+                        <span id="score-5" class="text-3xl font-black text-indigo-600">-</span>
+                        <span class="ml-1 text-indigo-600 font-bold">등급</span>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-3xl border border-rose-100 shadow-sm text-center">
+                    <p class="text-slate-500 text-xs font-bold mb-2">전체 9등급제 환산</p>
+                    <div class="flex items-center justify-center">
+                        <span id="score-9" class="text-3xl font-black text-rose-500">-</span>
+                        <span class="ml-1 text-rose-500 font-bold">등급</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex border-b border-slate-100 mb-6">
+                <button onclick="switchTab('univ')" id="tab-univ" class="tab-btn active flex-1 py-4 font-bold text-slate-500 transition-all">지원 가능 대학</button>
+                <button onclick="switchTab('graph')" id="tab-graph" class="tab-btn flex-1 py-4 font-bold text-slate-500 transition-all">성적 그래프</button>
+            </div>
+
+            <div id="content-univ" class="space-y-6">
+                <div class="glass-card p-6 md:p-8">
+                    <div class="space-y-8">
+                        <div>
+                            <div class="flex items-center mb-4">
+                                <span class="w-2 h-2 bg-rose-500 rounded-full mr-2"></span>
+                                <span class="text-rose-600 font-bold">상향 지원</span>
+                            </div>
+                            <div id="univ-sanghyang" class="grid grid-cols-2 gap-3"></div>
+                        </div>
+                        <div>
+                            <div class="flex items-center mb-4">
+                                <span class="w-2 h-2 bg-orange-500 rounded-full mr-2"></span>
+                                <span class="text-orange-600 font-bold">소신 지원</span>
+                            </div>
+                            <div id="univ-sosin" class="grid grid-cols-2 gap-3"></div>
+                        </div>
+                        <div>
+                            <div class="flex items-center mb-4">
+                                <span class="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
+                                <span class="text-blue-600 font-bold">안정 지원</span>
+                            </div>
+                            <div id="univ-anjeong" class="grid grid-cols-2 gap-3"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="content-graph" class="hidden">
+                <div class="glass-card p-6 md:p-8">
+                    <h3 class="text-slate-800 font-bold mb-6 flex items-center">
+                        📊 학기별 5등급제 성적 추이
+                    </h3>
+                    <div class="h-64 w-full">
+                        <canvas id="gradeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <p class="text-center text-slate-400 text-xs mt-8 pb-10 font-medium italic">
+                All algorithms and data curated by 인간과자부스러기
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_SUBJECTS = [
+            { name: '국어', rank: '', total: '' },
+            { name: '영어', rank: '', total: '' },
+            { name: '수학', rank: '', total: '' }
+        ];
+
+        let currentSem = '1-1';
+        let semesterData = {
+            '1-1': JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)),
+            '1-2': JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)),
+            '2-1': JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)),
+            '2-2': JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)),
+            '3-1': JSON.parse(JSON.stringify(DEFAULT_SUBJECTS))
+        };
+        let chartInstance = null;
+
+        const GRADES_5_RATIO = [0.10, 0.34, 0.66, 0.90, 1.00];
+        const GRADES_9_RATIO = [0.04, 0.11, 0.23, 0.40, 0.60, 0.77, 0.89, 0.96, 1.00];
+
+        const univPool = [
+            { limit: 1.5, s: ["서울대", "연세대"], m: ["고려대", "서강대"], a: ["성균관대"] },
+            { limit: 2.2, s: ["한양대", "중앙대"], m: ["경희대", "이화여대"], a: ["서울시립대"] },
+            { limit: 2.8, s: ["한국외대", "건국대"], m: ["동국대", "홍익대"], a: ["숙명여대"] },
+            { limit: 3.5, s: ["국민대", "숭실대"], m: ["세종대", "단국대"], a: ["광운대"] },
+            { limit: 4.2, s: ["명지대", "가톨릭대"], m: ["상명대", "인천대"], a: ["경기대"] },
+            { limit: 5.0, s: ["가천대", "수원대"], m: ["강남대", "안양대"], a: ["충남대(하위)"] },
+            { limit: 10, s: ["지방 사립대"], m: ["지방 전문대"], a: ["기타"] }
+        ];
+
+        function changeSemester(sem) {
+            syncDataFromUI();
+            currentSem = sem;
+            document.querySelectorAll('.semester-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-sem') === sem);
+            });
+            renderRows();
+        }
+
+        function syncDataFromUI() {
+            const rows = document.querySelectorAll('.subject-item');
+            if(rows.length > 0) {
+                semesterData[currentSem] = Array.from(rows).map(row => ({
+                    name: row.querySelector('.inp-name').value,
+                    rank: row.querySelector('.inp-rank').value,
+                    total: row.querySelector('.inp-total').value
+                }));
+            }
+        }
+
+        function addSubjectRow() {
+            syncDataFromUI();
+            semesterData[currentSem].push({ name: '', rank: '', total: '' });
+            renderRows();
+        }
+
+        function removeRow(idx) {
+            syncDataFromUI();
+            semesterData[currentSem].splice(idx, 1);
+            renderRows();
+        }
+
+        function renderRows() {
+            const container = document.getElementById('subject-container');
+            const items = semesterData[currentSem];
+            container.innerHTML = items.map((sub, i) => `
+                <div class="subject-item flex gap-2 items-center">
+                    <div class="flex-grow flex gap-2">
+                        <div class="flex-1">
+                            <input type="text" value="${sub.name}" placeholder="과목명 (선택)" 
+                                   class="inp-name w-full p-3 rounded-xl border border-slate-200 text-sm font-medium focus:border-indigo-500 outline-none">
+                        </div>
+                        <div class="w-20 md:w-28">
+                            <input type="number" value="${sub.rank}" placeholder="등수" 
+                                   class="inp-rank w-full p-3 rounded-xl border border-slate-200 text-sm font-medium text-center focus:border-indigo-500 outline-none">
+                        </div>
+                        <div class="w-20 md:w-28">
+                            <input type="number" value="${sub.total}" placeholder="인원" 
+                                   class="inp-total w-full p-3 rounded-xl border border-slate-200 text-sm font-medium text-center focus:border-indigo-500 outline-none">
+                        </div>
+                    </div>
+                    <button onclick="removeRow(${i})" class="w-8 h-8 text-slate-300 hover:text-rose-500">×</button>
+                </div>
+            `).join('');
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            
+            if(tab === 'univ') {
+                document.getElementById('content-univ').classList.remove('hidden');
+                document.getElementById('content-graph').classList.add('hidden');
+            } else {
+                document.getElementById('content-univ').classList.add('hidden');
+                document.getElementById('content-graph').classList.remove('hidden');
+                updateChart();
+            }
+        }
+
+        function calculateSemAvg(subs) {
+            let sum5 = 0, count = 0;
+            subs.forEach(s => {
+                const r = parseInt(s.rank);
+                const t = parseInt(s.total);
+                if (r > 0 && t > 0 && r <= t) {
+                    const pct = r / t;
+                    let g5 = 5;
+                    for(let i=0; i<GRADES_5_RATIO.length; i++) { if(pct <= GRADES_5_RATIO[i]) { g5 = i+1; break; } }
+                    sum5 += g5; count++;
+                }
+            });
+            return count > 0 ? parseFloat((sum5 / count).toFixed(2)) : null;
+        }
+
+        function updateChart() {
+            const labels = ['1-1', '1-2', '2-1', '2-2', '3-1'];
+            const dataValues = labels.map(l => calculateSemAvg(semesterData[l]));
+
+            const ctx = document.getElementById('gradeChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '평균 등급',
+                        data: dataValues,
+                        backgroundColor: '#6366f1',
+                        borderRadius: 12,
+                        barThickness: 32,
+                    }]
+                },
+                // 막대 위에 숫자 표시 플러그인 등록
+                plugins: [ChartDataLabels],
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 30 } }, 
+                    scales: {
+                        y: { 
+                            reverse: false, // 아래 1, 위 5등급 설정
+                            min: 1, 
+                            max: 5, 
+                            grid: { color: '#f1f5f9' },
+                            ticks: { 
+                                stepSize: 1,
+                                font: { weight: '600' },
+                                callback: function(value) { return value + '등급'; }
+                            } 
+                        },
+                        x: { grid: { display: false }, ticks: { font: { weight: 'bold' } } }
+                    },
+                    plugins: { 
+                        legend: { display: false },
+                        datalabels: { // 숫자 표시 디자인
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 4,
+                            formatter: (val) => val ? val + '등급' : '',
+                            font: { weight: '800', size: 12 },
+                            color: '#6366f1'
+                        }
+                    }
+                }
+            });
+        }
+
+        function performCalculation() {
+            syncDataFromUI();
+            let sum5 = 0, sum9 = 0, count = 0;
+            let hasError = false;
+
+            Object.values(semesterData).forEach(subs => {
+                subs.forEach(s => {
+                    const r = parseInt(s.rank);
+                    const t = parseInt(s.total);
+                    
+                    if (r && t && r > t) hasError = true;
+
+                    if (r > 0 && t > 0 && r <= t) {
+                        const pct = r / t;
+                        let g5 = 5, g9 = 9;
+                        for(let i=0; i<GRADES_5_RATIO.length; i++) { if(pct <= GRADES_5_RATIO[i]) { g5 = i+1; break; } }
+                        for(let i=0; i<GRADES_9_RATIO.length; i++) { if(pct <= GRADES_9_RATIO[i]) { g9 = i+1; break; } }
+                        sum5 += g5; sum9 += g9; count++;
+                    }
+                });
+            });
+
+            if (hasError) {
+                showToast("다시 한번 더 확인해 주세요");
+                return;
+            }
+
+            if (count === 0) {
+                showToast("최소 하나 이상의 성적을 입력하세요.");
+                return;
+            }
+
+            const res5 = (sum5/count).toFixed(2);
+            const res9 = (sum9/count).toFixed(2);
+
+            document.getElementById('score-5').innerText = res5;
+            document.getElementById('score-9').innerText = res9;
+
+            const g = parseFloat(res9);
+            const match = univPool.find(p => g <= p.limit) || univPool[univPool.length - 1];
+            
+            const renderBadge = (list, color) => list.map(u => `
+                <div class="px-4 py-3 bg-white border border-${color}-100 text-slate-700 text-sm font-bold rounded-2xl shadow-sm flex items-center">
+                    <span class="w-1.5 h-1.5 bg-${color}-400 rounded-full mr-2"></span>${u}
+                </div>
+            `).join('');
+
+            document.getElementById('univ-sanghyang').innerHTML = renderBadge(match.s, 'rose');
+            document.getElementById('univ-sosin').innerHTML = renderBadge(match.m, 'orange');
+            document.getElementById('univ-anjeong').innerHTML = renderBadge(match.a, 'blue');
+
+            document.getElementById('result-view').classList.remove('hidden');
+            switchTab('univ');
+            window.scrollTo({ top: document.getElementById('result-view').offsetTop - 20, behavior: 'smooth' });
+        }
+
+        function showToast(msg) {
+            const existingToast = document.querySelector('.custom-toast');
+            if (existingToast) existingToast.remove();
+
+            const t = document.createElement('div');
+            t.className = "custom-toast fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-xl shadow-2xl text-sm font-bold z-50 animate-bounce";
+            t.innerText = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
+        }
+
+        window.onload = renderRows;
+    </script>
+</body>
+</html>
